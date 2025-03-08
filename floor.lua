@@ -9,6 +9,7 @@ function sysCall_init()
     currentPos = 1
     running = false
     reverseMode = false -- Flag to indicate reverse mode
+    doubleCheckComplete = false -- Flag to stop after double checking
 
     -- Shrinking parameters
     minSize = 0  -- Stop shrinking at this size
@@ -20,7 +21,7 @@ function sysCall_init()
 end
 
 function sysCall_actuation()
-    if running and #waypoints > 0 then
+    if running and #waypoints > 0 and not doubleCheckComplete then
         -- Update position along waypoints
         local step = pathSpeed * sim.getSimulationTimeStep()
         if reverseMode then
@@ -35,9 +36,10 @@ function sysCall_actuation()
             reverseMode = true
             currentPos = #waypoints -- Start from the last waypoint
         elseif currentPos < 1 and reverseMode then
-            print("Double checking complete. Returning to normal search mode...")
-            reverseMode = false
-            currentPos = 1
+            print("Double checking complete. Stopping...")
+            running = false -- Stop movement after double checking
+            doubleCheckComplete = true
+            return
         end
 
         -- Interpolate between waypoints for smooth movement
