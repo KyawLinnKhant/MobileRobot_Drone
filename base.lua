@@ -1,6 +1,8 @@
 sim=require'sim'
 
 local hasFoundTarget = false
+local humanCount = 0 -- Counter for number of humans found
+local detectedHumans = {} -- Store already detected humans
 
 function sysCall_init()
     closingJointHandles={-1,-1}
@@ -13,18 +15,15 @@ function sysCall_init()
     
     closing = true
     targetDetectionSensor = sim.getObjectHandle('/Quadcopter/base/sensingNose_To_Detect')
-    
-    hasPrintedCoordinates = false
-    
+
     -- Set sensor color to blue initially
     sim.setObjectColor(targetDetectionSensor, 0, sim.colorcomponent_ambient_diffuse, {0, 0, 1})
-    
-    print("Searching for human...")
+
+    print("Searching for humans...")
 end
 
 function releaseObject()
     if closing then
-        print("Releasing gripper...")
         sim.setJointTargetForce(closingJointHandles[1], 10)
         sim.setJointTargetVelocity(closingJointHandles[1], 0.05)
         sim.setJointTargetForce(closingJointHandles[2], 10)
@@ -34,10 +33,19 @@ function releaseObject()
 end
 
 function spawnGoalDummy(position)
-    local dummyHandle = sim.createDummy(0.05) -- Create a small dummy
-    sim.setObjectPosition(dummyHandle, -1, position) -- Set its position
-    sim.setObjectAlias(dummyHandle, "GoalDummy") -- Name it for reference
-    print("Goal dummy spawned at:", string.format("%.3f, %.3f, %.3f", position[1], position[2], position[3]))
+    humanCount = humanCount + 1 -- Increment human counter
+    local dummyHandle = sim.createDummy(0.1)
+    if dummyHandle ~= -1 then
+        local floorZ = 0  -- Adjust if needed
+        local adjustedPosition = {position[1], position[2], floorZ}
+
+        sim.setObjectPosition(dummyHandle, -1, adjustedPosition)
+        sim.setObjectAlias(dummyHandle, "GoalDummy" .. humanCount)
+        sim.setObjectInt32Parameter(dummyHandle, sim.objintparam_visibility_layer, 1)
+
+        print(string.format("%d human(s) found. Dummy %d spawned at: %.3f, %.3f, %.3f", 
+            humanCount, humanCount, adjustedPosition[1], adjustedPosition[2], adjustedPosition[3]))
+    end
 end
 
 function sysCall_cleanup()
@@ -50,21 +58,15 @@ function sysCall_actuation()
     local result, _, _, detectedObjectHandle = sim.readProximitySensor(targetDetectionSensor)
     if result > 0 and detectedObjectHandle then
         local detectedAlias = sim.getObjectAlias(detectedObjectHandle)
-        
-        if detectedAlias == "head" then
-            if closing then
-                releaseObject()
-                sim.setObjectColor(targetDetectionSensor, 0, sim.colorcomponent_ambient_diffuse, {0, 1, 0})
-                
-                if not hasPrintedCoordinates then
-                    local detectedPosition = sim.getObjectPosition(detectedObjectHandle, -1)
-                    print(string.format("Human found at: %.3f, %.3f, %.3f", detectedPosition[1], detectedPosition[2], detectedPosition[3]))
-                    spawnGoalDummy(detectedPosition) -- Spawn the goal dummy at the detected position
-                    hasPrintedCoordinates = true
-                end
-            end
-        else
-            sim.setObjectColor(targetDetectionSensor, 0, sim.colorcomponent_ambient_diffuse, {0, 0, 1})
+
+        if detectedAlias == "head" and not detectedHumans[detectedObjectHandle] then
+            -- First time detecting this human
+            detectedHumans[detectedObjectHandle] = true
+            releaseObject()
+            sim.setObjectColor(targetDetectionSensor, 0, sim.colorcomponent_ambient_diffuse, {0, 1, 0})
+
+            local detectedPosition = sim.getObjectPosition(detectedObjectHandle, -1)
+            spawnGoalDummy(detectedPosition)
         end
     else
         sim.setObjectColor(targetDetectionSensor, 0, sim.colorcomponent_ambient_diffuse, {0, 0, 1})
