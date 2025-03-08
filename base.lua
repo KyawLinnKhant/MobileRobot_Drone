@@ -54,8 +54,9 @@ end
 function sysCall_actuation()
     sim.setJointTargetPosition(rotJointHandles[1], -math.pi*0.5)
     sim.setJointTargetPosition(rotJointHandles[2], -math.pi*0.5)
-    
+
     local result, _, _, detectedObjectHandle = sim.readProximitySensor(targetDetectionSensor)
+
     if result > 0 and detectedObjectHandle then
         local detectedAlias = sim.getObjectAlias(detectedObjectHandle)
 
@@ -63,12 +64,23 @@ function sysCall_actuation()
             -- First time detecting this human
             detectedHumans[detectedObjectHandle] = true
             releaseObject()
-            sim.setObjectColor(targetDetectionSensor, 0, sim.colorcomponent_ambient_diffuse, {0, 1, 0})
 
             local detectedPosition = sim.getObjectPosition(detectedObjectHandle, -1)
             spawnGoalDummy(detectedPosition)
+
+            -- Change sensor color to green when detecting a human
+            sim.setObjectColor(targetDetectionSensor, 0, sim.colorcomponent_ambient_diffuse, {0, 1, 0})
+
+            -- Store the time when a human was last detected
+            lastDetectionTime = sim.getSimulationTime()
         end
     else
-        sim.setObjectColor(targetDetectionSensor, 0, sim.colorcomponent_ambient_diffuse, {0, 0, 1})
+        -- Check if enough time has passed since the last detection
+        if lastDetectionTime and (sim.getSimulationTime() - lastDetectionTime) > 1 then
+            -- Change sensor color back to blue when no human is detected for 1 second
+            sim.setObjectColor(targetDetectionSensor, 0, sim.colorcomponent_ambient_diffuse, {0, 0, 1})
+            detectedHumans = {} -- Reset detected humans
+            lastDetectionTime = nil -- Reset detection timer
+        end
     end
 end
