@@ -2,7 +2,8 @@ sim=require'sim'
 
 local hasFoundTarget = false
 local humanCount = 0 -- Counter for number of humans found
-local detectedHumans = {} -- Store already detected humans
+local detectedHumans = {} -- Store already detected humans by handle
+local detectedHumanPositions = {} -- Store already detected positions
 
 function sysCall_init()
     closingJointHandles={-1,-1}
@@ -41,11 +42,24 @@ function spawnGoalDummy(position)
 
         sim.setObjectPosition(dummyHandle, -1, adjustedPosition)
         sim.setObjectAlias(dummyHandle, "GoalDummy" .. humanCount)
-        sim.setObjectInt32Parameter(dummyHandle, sim.objintparam_visibility_layer, 1)
+
+        -- ? Make dummy visible
+        sim.setObjectInt32Param(dummyHandle, sim.objintparam_visibility_layer, 1)
 
         print(string.format("%d human(s) found. Dummy %d spawned at: %.3f, %.3f, %.3f", 
             humanCount, humanCount, adjustedPosition[1], adjustedPosition[2], adjustedPosition[3]))
     end
+end
+
+function isNewDetection(position)
+    for _, prevPos in ipairs(detectedHumanPositions) do
+        local dx = math.abs(prevPos[1] - position[1])
+        local dy = math.abs(prevPos[2] - position[2])
+        if dx < 0.2 and dy < 0.2 then -- Small threshold to ignore close detections
+            return false
+        end
+    end
+    return true
 end
 
 function sysCall_cleanup()
@@ -59,13 +73,13 @@ function sysCall_actuation()
 
     if result > 0 and detectedObjectHandle then
         local detectedAlias = sim.getObjectAlias(detectedObjectHandle)
+        local detectedPosition = sim.getObjectPosition(detectedObjectHandle, -1)
 
-        if detectedAlias == "head" and not detectedHumans[detectedObjectHandle] then
-            -- First time detecting this human
+        if detectedAlias == "head" and not detectedHumans[detectedObjectHandle] and isNewDetection(detectedPosition) then
+            -- First time detecting this human at a new location
             detectedHumans[detectedObjectHandle] = true
+            table.insert(detectedHumanPositions, detectedPosition)
             releaseObject()
-
-            local detectedPosition = sim.getObjectPosition(detectedObjectHandle, -1)
             spawnGoalDummy(detectedPosition)
 
             -- Change sensor color to green when detecting a human
@@ -79,7 +93,6 @@ function sysCall_actuation()
         if lastDetectionTime and (sim.getSimulationTime() - lastDetectionTime) > 1 then
             -- Change sensor color back to blue when no human is detected for 1 second
             sim.setObjectColor(targetDetectionSensor, 0, sim.colorcomponent_ambient_diffuse, {0, 0, 1})
-            detectedHumans = {} -- Reset detected humans
             lastDetectionTime = nil -- Reset detection timer
         end
     end
