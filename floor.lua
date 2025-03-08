@@ -8,6 +8,7 @@ function sysCall_init()
     pathSpeed = 0.5
     currentPos = 1
     running = false
+    reverseMode = false -- Flag to indicate reverse mode
 
     -- Shrinking parameters
     minSize = 0  -- Stop shrinking at this size
@@ -21,15 +22,26 @@ end
 function sysCall_actuation()
     if running and #waypoints > 0 then
         -- Update position along waypoints
-        currentPos = currentPos + pathSpeed * sim.getSimulationTimeStep()
+        local step = pathSpeed * sim.getSimulationTimeStep()
+        if reverseMode then
+            currentPos = currentPos - step
+        else
+            currentPos = currentPos + step
+        end
 
-        -- If we complete the entire waypoint list, just continue naturally
-        if currentPos > #waypoints then
-            currentPos = #waypoints  -- Stay at last waypoint
+        -- If we complete the forward round, switch to reverse mode
+        if currentPos > #waypoints and not reverseMode then
+            print("Search complete. Double checking...")
+            reverseMode = true
+            currentPos = #waypoints -- Start from the last waypoint
+        elseif currentPos < 1 and reverseMode then
+            print("Double checking complete. Returning to normal search mode...")
+            reverseMode = false
+            currentPos = 1
         end
 
         -- Interpolate between waypoints for smooth movement
-        local i1 = math.floor(currentPos)
+        local i1 = math.floor(math.max(1, math.min(currentPos, #waypoints)))
         local i2 = (i1 % #waypoints) + 1
         local t = currentPos - i1
         local pos = {
