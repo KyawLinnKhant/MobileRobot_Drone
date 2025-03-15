@@ -1,0 +1,563 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>800</width>
+    <height>800</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>MainWindow</string>
+  </property>
+  <widget class="QWidget" name="centralwidget">
+   <widget class="QGraphicsView" name="graphicsView">
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>200</y>
+      <width>381</width>
+      <height>251</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QLabel" name="Camera_Angle">
+    <property name="geometry">
+     <rect>
+      <x>60</x>
+      <y>10</y>
+      <width>81</width>
+      <height>31</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Cam Angle:</string>
+    </property>
+   </widget>
+   <widget class="QLineEdit" name="cam_angle_val">
+    <property name="geometry">
+     <rect>
+      <x>150</x>
+      <y>10</y>
+      <width>81</width>
+      <height>31</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QLineEdit" name="x_val">
+    <property name="geometry">
+     <rect>
+      <x>670</x>
+      <y>10</y>
+      <width>81</width>
+      <height>31</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QLabel" name="Xval_label">
+    <property name="geometry">
+     <rect>
+      <x>610</x>
+      <y>10</y>
+      <width>81</width>
+      <height>31</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>X value:</string>
+    </property>
+   </widget>
+   <widget class="QLabel" name="Yval_label">
+    <property name="geometry">
+     <rect>
+      <x>610</x>
+      <y>50</y>
+      <width>81</width>
+      <height>31</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Y value:</string>
+    </property>
+   </widget>
+   <widget class="QLineEdit" name="y_val">
+    <property name="geometry">
+     <rect>
+      <x>670</x>
+      <y>50</y>
+      <width>81</width>
+      <height>31</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QLineEdit" name="z_val">
+    <property name="geometry">
+     <rect>
+      <x>670</x>
+      <y>90</y>
+      <width>81</width>
+      <height>31</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QLabel" name="Zval_label">
+    <property name="geometry">
+     <rect>
+      <x>610</x>
+      <y>90</y>
+      <width>81</width>
+      <height>31</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Z value:</string>
+    </property>
+   </widget>
+   <widget class="QGraphicsView" name="mapView">
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>530</y>
+      <width>261</width>
+      <height>191</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QLabel" name="label">
+    <property name="geometry">
+     <rect>
+      <x>310</x>
+      <y>60</y>
+      <width>101</width>
+      <height>31</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Navigation Algo:</string>
+    </property>
+   </widget>
+   <widget class="QLabel" name="label_2">
+    <property name="geometry">
+     <rect>
+      <x>380</x>
+      <y>10</y>
+      <width>61</width>
+      <height>31</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Nav:</string>
+    </property>
+   </widget>
+   <widget class="QLabel" name="nav_selected">
+    <property name="geometry">
+     <rect>
+      <x>430</x>
+      <y>10</y>
+      <width>61</width>
+      <height>31</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Default</string>
+    </property>
+   </widget>
+   <widget class="QLineEdit" name="nav_val">
+    <property name="geometry">
+     <rect>
+      <x>430</x>
+      <y>60</y>
+      <width>81</width>
+      <height>31</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QPushButton" name="clearTerminal">
+    <property name="geometry">
+     <rect>
+      <x>670</x>
+      <y>680</y>
+      <width>111</width>
+      <height>41</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">background-color: rgb(255, 80, 80)</string>
+    </property>
+    <property name="text">
+     <string>Clear Terminal</string>
+    </property>
+   </widget>
+   <widget class="QLabel" name="label_3">
+    <property name="geometry">
+     <rect>
+      <x>540</x>
+      <y>480</y>
+      <width>111</width>
+      <height>31</height>
+     </rect>
+    </property>
+    <property name="sizeIncrement">
+     <size>
+      <width>1</width>
+      <height>1</height>
+     </size>
+    </property>
+    <property name="font">
+     <font>
+      <pointsize>25</pointsize>
+     </font>
+    </property>
+    <property name="text">
+     <string>Terminal</string>
+    </property>
+   </widget>
+   <widget class="QTextEdit" name="my_terminal">
+    <property name="geometry">
+     <rect>
+      <x>540</x>
+      <y>510</y>
+      <width>241</width>
+      <height>161</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QGraphicsView" name="graphicsView_2">
+    <property name="geometry">
+     <rect>
+      <x>400</x>
+      <y>200</y>
+      <width>381</width>
+      <height>251</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QGraphicsView" name="mapView_2">
+    <property name="geometry">
+     <rect>
+      <x>310</x>
+      <y>530</y>
+      <width>201</width>
+      <height>191</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QLabel" name="Camera_Angle_2">
+    <property name="geometry">
+     <rect>
+      <x>60</x>
+      <y>60</y>
+      <width>81</width>
+      <height>31</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Dep Angle:</string>
+    </property>
+   </widget>
+   <widget class="QLineEdit" name="cam_angle_val_2">
+    <property name="geometry">
+     <rect>
+      <x>150</x>
+      <y>60</y>
+      <width>81</width>
+      <height>31</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QLabel" name="label_4">
+    <property name="geometry">
+     <rect>
+      <x>310</x>
+      <y>490</y>
+      <width>111</width>
+      <height>31</height>
+     </rect>
+    </property>
+    <property name="sizeIncrement">
+     <size>
+      <width>1</width>
+      <height>1</height>
+     </size>
+    </property>
+    <property name="font">
+     <font>
+      <pointsize>25</pointsize>
+     </font>
+    </property>
+    <property name="text">
+     <string>Graph</string>
+    </property>
+   </widget>
+   <widget class="QLabel" name="label_5">
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>490</y>
+      <width>111</width>
+      <height>31</height>
+     </rect>
+    </property>
+    <property name="sizeIncrement">
+     <size>
+      <width>1</width>
+      <height>1</height>
+     </size>
+    </property>
+    <property name="font">
+     <font>
+      <pointsize>25</pointsize>
+     </font>
+    </property>
+    <property name="text">
+     <string>Arial Shot</string>
+    </property>
+   </widget>
+   <widget class="QLabel" name="label_6">
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>160</y>
+      <width>111</width>
+      <height>31</height>
+     </rect>
+    </property>
+    <property name="sizeIncrement">
+     <size>
+      <width>1</width>
+      <height>1</height>
+     </size>
+    </property>
+    <property name="font">
+     <font>
+      <pointsize>25</pointsize>
+     </font>
+    </property>
+    <property name="text">
+     <string>RGB Cam</string>
+    </property>
+   </widget>
+   <widget class="QLabel" name="label_7">
+    <property name="geometry">
+     <rect>
+      <x>410</x>
+      <y>160</y>
+      <width>131</width>
+      <height>31</height>
+     </rect>
+    </property>
+    <property name="sizeIncrement">
+     <size>
+      <width>1</width>
+      <height>1</height>
+     </size>
+    </property>
+    <property name="font">
+     <font>
+      <pointsize>25</pointsize>
+     </font>
+    </property>
+    <property name="text">
+     <string>Depth Cam</string>
+    </property>
+   </widget>
+   <widget class="QLabel" name="label_8">
+    <property name="geometry">
+     <rect>
+      <x>220</x>
+      <y>110</y>
+      <width>111</width>
+      <height>31</height>
+     </rect>
+    </property>
+    <property name="sizeIncrement">
+     <size>
+      <width>1</width>
+      <height>1</height>
+     </size>
+    </property>
+    <property name="font">
+     <font>
+      <pointsize>25</pointsize>
+     </font>
+    </property>
+    <property name="text">
+     <string>SLIDER*</string>
+    </property>
+   </widget>
+  </widget>
+  <widget class="QMenuBar" name="menubar">
+   <property name="geometry">
+    <rect>
+     <x>0</x>
+     <y>0</y>
+     <width>800</width>
+     <height>36</height>
+    </rect>
+   </property>
+   <widget class="QMenu" name="menuFile">
+    <property name="title">
+     <string>File</string>
+    </property>
+    <addaction name="actionCall_CS_sript"/>
+    <addaction name="separator"/>
+    <addaction name="actionStart_Simulation"/>
+    <addaction name="separator"/>
+    <addaction name="actionStop_Simulation"/>
+   </widget>
+   <widget class="QMenu" name="menuCamera">
+    <property name="title">
+     <string>Camera</string>
+    </property>
+    <addaction name="actionArialShot"/>
+    <addaction name="separator"/>
+    <addaction name="actionLive_Camera"/>
+    <addaction name="separator"/>
+    <addaction name="actionSnapShot"/>
+    <addaction name="separator"/>
+    <addaction name="actionRotate_camera"/>
+    <addaction name="separator"/>
+   </widget>
+   <widget class="QMenu" name="menuDrone">
+    <property name="title">
+     <string>Drone</string>
+    </property>
+    <addaction name="actionWaypoint_init"/>
+    <addaction name="separator"/>
+    <addaction name="actionPetrol_drone"/>
+    <addaction name="separator"/>
+    <addaction name="actionDrone_pause"/>
+   </widget>
+   <widget class="QMenu" name="menumobileRobot">
+    <property name="title">
+     <string>mobileRobot</string>
+    </property>
+    <addaction name="actionmove_Dummy"/>
+    <addaction name="separator"/>
+    <addaction name="actionmove_Robot"/>
+    <addaction name="separator"/>
+    <addaction name="actionpause_Robot"/>
+    <addaction name="actionset_Algo_num"/>
+   </widget>
+   <widget class="QMenu" name="menuSiren">
+    <property name="title">
+     <string>Siren</string>
+    </property>
+    <addaction name="actionPrint_Hello"/>
+    <addaction name="separator"/>
+    <addaction name="actionSiren_on"/>
+    <addaction name="actionSiren_Off"/>
+   </widget>
+   <widget class="QMenu" name="menuDepth_Cam">
+    <property name="title">
+     <string>Depth Cam</string>
+    </property>
+   </widget>
+   <addaction name="menuFile"/>
+   <addaction name="menuCamera"/>
+   <addaction name="menuDepth_Cam"/>
+   <addaction name="menuDrone"/>
+   <addaction name="menumobileRobot"/>
+   <addaction name="menuSiren"/>
+  </widget>
+  <widget class="QStatusBar" name="statusbar"/>
+  <action name="actionCall_CS_sript">
+   <property name="text">
+    <string>Call_CS_sript</string>
+   </property>
+  </action>
+  <action name="actionSnapShot">
+   <property name="text">
+    <string>SnapShot</string>
+   </property>
+  </action>
+  <action name="actionStart_Simulation">
+   <property name="text">
+    <string>Start_Simulation</string>
+   </property>
+  </action>
+  <action name="actionStop_Simulation">
+   <property name="text">
+    <string>Stop_Simulation</string>
+   </property>
+  </action>
+  <action name="actionRotate_camera">
+   <property name="text">
+    <string>Rotate_camera</string>
+   </property>
+  </action>
+  <action name="actionRotate_N90">
+   <property name="text">
+    <string>Rotate_N90</string>
+   </property>
+  </action>
+  <action name="actionWaypoint_init">
+   <property name="text">
+    <string>Waypoint_init</string>
+   </property>
+   <property name="font">
+    <font/>
+   </property>
+  </action>
+  <action name="actionPetrol_drone">
+   <property name="text">
+    <string>Petrol_drone</string>
+   </property>
+  </action>
+  <action name="actionDrone_pause">
+   <property name="text">
+    <string>Drone_pause</string>
+   </property>
+  </action>
+  <action name="actionmove_Dummy">
+   <property name="text">
+    <string>move_Dummy</string>
+   </property>
+  </action>
+  <action name="actionmove_Robot">
+   <property name="text">
+    <string>move_Robot</string>
+   </property>
+  </action>
+  <action name="actionpause_Robot">
+   <property name="text">
+    <string>pause_Robot</string>
+   </property>
+  </action>
+  <action name="actionPrint_Hello">
+   <property name="text">
+    <string>Print Hello</string>
+   </property>
+  </action>
+  <action name="actionSiren_on">
+   <property name="text">
+    <string>Siren On</string>
+   </property>
+  </action>
+  <action name="actionSiren_Off">
+   <property name="text">
+    <string>Siren Off</string>
+   </property>
+  </action>
+  <action name="actionArialShot">
+   <property name="text">
+    <string>ArialShot</string>
+   </property>
+  </action>
+  <action name="actionLive_Camera">
+   <property name="text">
+    <string>Live_Camera</string>
+   </property>
+  </action>
+  <action name="actionset_Algo_num">
+   <property name="text">
+    <string>set_Algo_num</string>
+   </property>
+  </action>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
