@@ -9,7 +9,11 @@ import cv2
 # from PyQt5.QtGui import QImage, QPixmap
 from icecream import ic
 import sys
-
+import base64
+import numpy as np
+from PyQt5.QtWidgets import QGraphicsScene, QGraphicsEllipseItem
+from PyQt5.QtGui import QPen, QBrush
+from PyQt5.QtCore import Qt
 
 class MainApp(QtWidgets.QMainWindow):
     def __init__(self):
@@ -30,7 +34,6 @@ class MainApp(QtWidgets.QMainWindow):
         self.actionLive_camera.setCheckable(True)
         self.actionDepth_camera.setCheckable(True)
         self.actionDrone_camera.setCheckable(True)
-        self.actionWaypoint_init.setCheckable(True)
 
         self.actionCall_CS_sript.triggered.connect(self.on_call_cs_script)
         self.actionStart_Simulation.triggered.connect(self.on_start_simulation)
@@ -68,6 +71,9 @@ class MainApp(QtWidgets.QMainWindow):
 
         self.droneCamTimer = QTimer()
         self.droneCamTimer.timeout.connect(self.update_drone_cam)
+
+        self.victimLocationTimer = QTimer()
+        self.victimLocationTimer.timeout.connect(self.listen_for_victim_location)
 
         # Set fixed sizes for each QGraphicsView
         self.graphicsView.setFixedSize(291, 201)  # RGB Camera
@@ -204,6 +210,8 @@ class MainApp(QtWidgets.QMainWindow):
         status = "Simulation Started"
         ic(status)
         self.status.setText(status)
+        # Start the victim location timer (every 500 ms)
+        self.victimLocationTimer.start(500)
 
     def on_stop_simulation(self):
         if self.robArrtimer.isActive():
@@ -212,9 +220,10 @@ class MainApp(QtWidgets.QMainWindow):
         self.falsify_click()
         self.actionStart_Simulation.setEnabled(True)
 
-        # Stop Timers for Continuous Display
+        # Stop all timers for Continuous Display
         self.depthCamTimer.stop()
         self.droneCamTimer.stop()
+        self.victimLocationTimer.stop()  # Stop listening for messages
 
         status = "Simulation Stopped"
         ic(status)
@@ -450,6 +459,32 @@ class MainApp(QtWidgets.QMainWindow):
         self.actionmove_Robot.setEnabled(True)
         ic(result)
         self.status.setText(result)
+
+    def handle_simulation_message(self, message):
+        """
+        This function appends the message received from Lua to the QTextEdit named 'victimLocation'.
+        """
+        self.victimLocation.append(message)  # Display the message in the QTextEdit
+
+    def listen_for_victim_location(self):
+        """
+        This function continuously listens for messages sent by the Lua script via a String Signal.
+        """
+        message = self.sim.getStringSignal("victimLocationMessage")
+
+        if message:
+            self.victimLocation.append(message)  # Display the message in the QTextEdit
+            self.sim.clearStringSignal("victimLocationMessage")  # Clear the signal after reading
+
+    def drone_command1(self, command, data=None):
+        input_data = {"command": command, "data": data}
+        result2 = self.sim.callScriptFunction("handleCommand", self.floorHandle, input_data)
+
+        if isinstance(result2, str) and "Human" in result2:
+            self.handle_simulation_message(result2)  # Print detected location to QTextEdit
+
+        ic(result2)
+        return result2
 
 class ClickableGView(QtWidgets.QGraphicsView):
     def __init__(self, parent=None):
