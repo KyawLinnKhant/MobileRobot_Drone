@@ -28,7 +28,10 @@ class MainApp(QtWidgets.QMainWindow):
         self.actionCall_CS_sript.setCheckable(True)
         # self.actionStart_Simulation.setCheckable(True)
         self.actionLive_camera.setCheckable(True)
+        self.actionDepth_camera.setCheckable(True)
+        self.actionDrone_camera.setCheckable(True)
         self.actionWaypoint_init.setCheckable(True)
+
         self.actionCall_CS_sript.triggered.connect(self.on_call_cs_script)
         self.actionStart_Simulation.triggered.connect(self.on_start_simulation)
         self.actionStop_Simulation.triggered.connect(self.on_stop_simulation)
@@ -36,6 +39,10 @@ class MainApp(QtWidgets.QMainWindow):
         self.actionSnapShot.triggered.connect(self.on_snapshot)
         self.actionRotate_camera.triggered.connect(self.on_rotate_cam)
         self.actionLive_camera.triggered.connect(self.on_live_cam)
+        self.actionDepth_camera.triggered.connect(self.on_depth_cam)
+        self.actionDrone_camera.triggered.connect(self.on_drone_cam)
+        self.actionRotate_depth.triggered.connect(self.on_rotate_depthcam)
+        self.actionRotate_drocam.triggered.connect(self.on_rotate_dronecam)
         self.actionWaypoint_init1.clicked.connect(self.on_Waypt_init)
         self.actionPetrol_drone1.clicked.connect(self.on_petrol_drone)
         self.actionDrone_pause1.clicked.connect(self.on_pause_drone)
@@ -55,6 +62,18 @@ class MainApp(QtWidgets.QMainWindow):
         self.timer.timeout.connect(self.perform_task)
         self.robArrtimer = QTimer()
         self.robArrtimer.timeout.connect(self.query_arr)
+
+        self.depthCamTimer = QTimer()
+        self.depthCamTimer.timeout.connect(self.update_depth_cam)
+
+        self.droneCamTimer = QTimer()
+        self.droneCamTimer.timeout.connect(self.update_drone_cam)
+
+        # Set fixed sizes for each QGraphicsView
+        self.graphicsView.setFixedSize(291, 201)  # RGB Camera
+        self.depthView.setFixedSize(291, 201)  # Depth Camera
+        self.droneView.setFixedSize(371, 161)  # Drone Camera
+        self.mapView.setFixedSize(271, 271)  # Arial Shot
 
     def nav_setnum(self):
         strnum = self.nav_val.text()
@@ -95,6 +114,8 @@ class MainApp(QtWidgets.QMainWindow):
         self.actionStop_Simulation.setEnabled(False)
         self.actionArialShot.setEnabled(False)
         self.actionLive_camera.setEnabled(False)
+        self.actionDepth_camera.setEnabled(False)
+        self.actionDrone_camera.setEnabled(False)
         self.actionSnapShot.setEnabled(False)
         self.actionRotate_camera.setEnabled(False)
         self.actionWaypoint_init.setEnabled(False)
@@ -116,6 +137,8 @@ class MainApp(QtWidgets.QMainWindow):
         self.sim.loadScene(self.sim.getStringParam(
             self.sim.stringparam_scenedefaultdir) + '/mrnd/kk23acu_mrnd_application.ttt')  # zmq_py_drone_pioneer_tmp_nav.ttt
         self.visionSensorHandle = self.sim.getObject('/rgb')
+        self.depthSensorHandle = self.sim.getObject('/depth')
+        self.droneSensorHandle = self.sim.getObject('/Quadcopter/sphericalVisionRGB/sensor')
         self.floorHandle = self.sim.getScript(self.sim.scripttype_childscript, "/Floor")
         self.myDummyHandle = self.sim.getObject('./goalDummy')
         self.childRobotHandle = self.sim.getScript(self.sim.scripttype_childscript, "/bubbleRob")
@@ -172,6 +195,8 @@ class MainApp(QtWidgets.QMainWindow):
         self.actionStop_Simulation.setEnabled(True)
         self.actionArialShot.setEnabled(True)
         self.actionLive_camera.setEnabled(True)
+        self.actionDepth_camera.setEnabled(True)
+        self.actionDrone_camera.setEnabled(True)
         self.actionSnapShot.setEnabled(True)
         self.actionRotate_camera.setEnabled(True)
         self.actionWaypoint_init.setEnabled(True)
@@ -186,25 +211,30 @@ class MainApp(QtWidgets.QMainWindow):
         self.sim.stopSimulation()
         self.falsify_click()
         self.actionStart_Simulation.setEnabled(True)
+
+        # Stop Timers for Continuous Display
+        self.depthCamTimer.stop()
+        self.droneCamTimer.stop()
+
         status = "Simulation Stopped"
         ic(status)
         self.status.setText(status)
 
-    def on_arialshot(self):
+    def on_arialshot(self):  # Arial Shot Display
         img, [self.resX, self.resY] = self.sim.getVisionSensorImg(self.mapSensorHandle)
         img = np.frombuffer(img, dtype=np.uint8).reshape(self.resY, self.resX, 3)
         img = cv2.flip(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), 0)
         self.img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+
         height, width, channel = img.shape
         bytes_per_line = 3 * width
         q_img = QtGui.QImage(self.img_rgb.data, width, height, bytes_per_line, QtGui.QImage.Format_RGB888)
         pixmap = QtGui.QPixmap.fromImage(q_img)
+
         scene = QtWidgets.QGraphicsScene()
         scene.addPixmap(pixmap)
         self.mapView.setScene(scene)
-        status = "Map View"
-        ic(status)
-        self.status.setText(status)
+        self.mapView.fitInView(scene.itemsBoundingRect(), Qt.KeepAspectRatio)
 
     def registerClick(self, x, y):
         display_Width = self.mapView.width()
@@ -240,6 +270,7 @@ class MainApp(QtWidgets.QMainWindow):
         img = np.frombuffer(img, dtype=np.uint8).reshape(resY, resX, 3)
         img = cv2.flip(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), 0)
         img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+        img = cv2.resize(img, (271, 271))  # Resize to fit the view size (Arial Shot size)
         height, width, channel = img.shape
         bytes_per_line = 3 * width
         q_img = QtGui.QImage(img_rgb.data, width, height, bytes_per_line, QtGui.QImage.Format_RGB888)
@@ -266,6 +297,30 @@ class MainApp(QtWidgets.QMainWindow):
         ic(status)
         self.status.setText(status)
 
+    def on_rotate_depthcam(self):
+        camera_rotate_angle_text = self.dep_angle_val.text()
+        camera_rotate_angle = float(camera_rotate_angle_text)
+        current_pose = self.sim.getObjectPose(self.depthSensorHandle, -1)
+        rotation_axis = [0, 0, 1]
+        axis_pos = current_pose[:3]
+        new_pose = self.sim.rotateAroundAxis(current_pose, rotation_axis, axis_pos, (camera_rotate_angle / 360) * 6.28)
+        self.sim.setObjectPose(self.depthSensorHandle, -1, new_pose)
+        status = f'Depth Camera rotated by {camera_rotate_angle_text} degrees'
+        ic(status)
+        self.status.setText(status)
+
+    def on_rotate_dronecam(self):
+        camera_rotate_angle_text = self.drone_angle_val.text()
+        camera_rotate_angle = float(camera_rotate_angle_text)
+        current_pose = self.sim.getObjectPose(self.droneSensorHandle, -1)
+        rotation_axis = [0, 0, 1]
+        axis_pos = current_pose[:3]
+        new_pose = self.sim.rotateAroundAxis(current_pose, rotation_axis, axis_pos, (camera_rotate_angle / 360) * 6.28)
+        self.sim.setObjectPose(self.droneSensorHandle, -1, new_pose)
+        status = f'Drone Camera rotated by {camera_rotate_angle_text} degrees'
+        ic(status)
+        self.status.setText(status)
+
     def query_arr(self):
         rob_velocity = self.sim.callScriptFunction("velocityQuery", self.childRobotHandle, "")
         rob_status = self.sim.callScriptFunction("pauseRunSetnavQuery", self.childRobotHandle, "QUERY")
@@ -283,18 +338,20 @@ class MainApp(QtWidgets.QMainWindow):
             self.speed_fraction.setText(formatted_velocity)
 
     def perform_task(self):
-        # The task to execute every 500ms
         img, [resX, resY] = self.sim.getVisionSensorImg(self.visionSensorHandle)
         img = np.frombuffer(img, dtype=np.uint8).reshape(resY, resX, 3)
         img = cv2.flip(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), 0)
         img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+
         height, width, channel = img.shape
         bytes_per_line = 3 * width
         q_img = QtGui.QImage(img_rgb.data, width, height, bytes_per_line, QtGui.QImage.Format_RGB888)
         pixmap = QtGui.QPixmap.fromImage(q_img)
+
         scene = QtWidgets.QGraphicsScene()
         scene.addPixmap(pixmap)
         self.graphicsView.setScene(scene)
+        self.graphicsView.fitInView(scene.itemsBoundingRect(), Qt.KeepAspectRatio)
 
     def on_live_cam(self):
         if self.actionLive_camera.isChecked():
@@ -307,6 +364,62 @@ class MainApp(QtWidgets.QMainWindow):
             status = "Robot Camera Off"
             ic(status)
             self.status.setText(status)
+
+    def on_depth_cam(self):
+        if self.actionDepth_camera.isChecked():
+            self.depthCamTimer.start(300)
+            status = "Depth Camera Live"
+            ic(status)
+            self.status.setText(status)
+        else:
+            self.depthCamTimer.stop()
+            status = "Depth Camera Off"
+            ic(status)
+            self.status.setText(status)
+
+    def update_depth_cam(self):  # Depth Camera Display
+        img, [resX, resY] = self.sim.getVisionSensorImg(self.depthSensorHandle)
+        img = np.frombuffer(img, dtype=np.uint8).reshape(resY, resX, 3)
+        img = cv2.flip(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), 0)
+        img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+
+        height, width, channel = img.shape
+        bytes_per_line = 3 * width
+        q_img = QtGui.QImage(img_rgb.data, width, height, bytes_per_line, QtGui.QImage.Format_RGB888)
+        pixmap = QtGui.QPixmap.fromImage(q_img)
+
+        scene = QtWidgets.QGraphicsScene()
+        scene.addPixmap(pixmap)
+        self.depthView.setScene(scene)
+        self.depthView.fitInView(scene.itemsBoundingRect(), Qt.KeepAspectRatio)
+
+    def on_drone_cam(self):
+        if self.actionDrone_camera.isChecked():
+            self.droneCamTimer.start(300)
+            status = "Drone Camera Live"
+            ic(status)
+            self.status.setText(status)
+        else:
+            self.droneCamTimer.stop()
+            status = "Drone Camera Off"
+            ic(status)
+            self.status.setText(status)
+
+    def update_drone_cam(self):  # Drone Camera Display
+        img, [resX, resY] = self.sim.getVisionSensorImg(self.droneSensorHandle)
+        img = np.frombuffer(img, dtype=np.uint8).reshape(resY, resX, 3)
+        img = cv2.flip(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), 0)
+        img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+
+        height, width, channel = img.shape
+        bytes_per_line = 3 * width
+        q_img = QtGui.QImage(img_rgb.data, width, height, bytes_per_line, QtGui.QImage.Format_RGB888)
+        pixmap = QtGui.QPixmap.fromImage(q_img)
+
+        scene = QtWidgets.QGraphicsScene()
+        scene.addPixmap(pixmap)
+        self.droneView.setScene(scene)
+        self.droneView.fitInView(scene.itemsBoundingRect(), Qt.KeepAspectRatio)
 
     def on_move_goal(self):
         endRefX_txt = self.x_val.text()
@@ -337,7 +450,6 @@ class MainApp(QtWidgets.QMainWindow):
         self.actionmove_Robot.setEnabled(True)
         ic(result)
         self.status.setText(result)
-
 
 class ClickableGView(QtWidgets.QGraphicsView):
     def __init__(self, parent=None):
