@@ -4,7 +4,6 @@ from PyQt5 import QtWidgets, QtGui, QtCore
 from coppeliasim_zmqremoteapi_client import RemoteAPIClient
 from PyQt5.QtCore import QTimer, Qt
 from PyQt5.uic import loadUi
-import numpy as np
 import cv2
 # from PyQt5.QtGui import QImage, QPixmap
 from icecream import ic
@@ -14,11 +13,12 @@ import numpy as np
 from PyQt5.QtWidgets import QGraphicsScene, QGraphicsEllipseItem
 from PyQt5.QtGui import QPen, QBrush
 from PyQt5.QtCore import Qt
+from kk23acu import Ui_MainWindow  # Assuming your converted file defines a class Ui_MainWindow
 
-class MainApp(QtWidgets.QMainWindow):
+class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
     def __init__(self):
         super(MainApp, self).__init__()
-        loadUi("kk23acu.ui", self)
+        self.setupUi(self)
         self.comboBox.currentIndexChanged.connect(self.set_points)  # multi
         self.comboBox_2.currentIndexChanged.connect(self.go_points)  # multi
         self.list_points_but.clicked.connect(self.list_all_coord)  # multi
@@ -40,6 +40,7 @@ class MainApp(QtWidgets.QMainWindow):
         self.actionStop_Simulation.triggered.connect(self.on_stop_simulation)
         self.actionArialShot.triggered.connect(self.on_arialshot)
         self.actionSnapShot.triggered.connect(self.on_snapshot)
+        self.actionSnapDrocam.triggered.connect(self.on_snap_dronecam)
         self.actionRotate_camera.triggered.connect(self.on_rotate_cam)
         self.actionLive_camera.triggered.connect(self.on_live_cam)
         self.actionDepth_camera.triggered.connect(self.on_depth_cam)
@@ -54,6 +55,7 @@ class MainApp(QtWidgets.QMainWindow):
         self.actionpause_Robot.triggered.connect(self.on_pause_robot)
         self.actionset_Algo_num.triggered.connect(self.nav_setnum)
         self.clear_terminal_but.clicked.connect(self.clearTerminal)
+        self.speedSlider.valueChanged.connect(self.adjust_speed)
         self.my_terminal.append("click Call_CS_sript")
         # Init all the event-driven click to be disabled
         self.falsify_click()
@@ -78,8 +80,9 @@ class MainApp(QtWidgets.QMainWindow):
         # Set fixed sizes for each QGraphicsView
         self.graphicsView.setFixedSize(291, 201)  # RGB Camera
         self.depthView.setFixedSize(291, 201)  # Depth Camera
-        self.droneView.setFixedSize(371, 161)  # Drone Camera
+        self.droneView.setFixedSize(331, 161)  # Drone Camera
         self.mapView.setFixedSize(271, 271)  # Arial Shot
+
 
     def nav_setnum(self):
         strnum = self.nav_val.text()
@@ -123,6 +126,7 @@ class MainApp(QtWidgets.QMainWindow):
         self.actionDepth_camera.setEnabled(False)
         self.actionDrone_camera.setEnabled(False)
         self.actionSnapShot.setEnabled(False)
+        self.actionSnapDrocam.setEnabled(False)
         self.actionRotate_camera.setEnabled(False)
         self.actionWaypoint_init.setEnabled(False)
         self.actionPetrol_drone.setEnabled(False)
@@ -204,6 +208,7 @@ class MainApp(QtWidgets.QMainWindow):
         self.actionDepth_camera.setEnabled(True)
         self.actionDrone_camera.setEnabled(True)
         self.actionSnapShot.setEnabled(True)
+        self.actionSnapDrocam.setEnabled(True)
         self.actionRotate_camera.setEnabled(True)
         self.actionWaypoint_init.setEnabled(True)
         self.actionmove_Dummy.setEnabled(True)
@@ -288,6 +293,26 @@ class MainApp(QtWidgets.QMainWindow):
         scene.addPixmap(pixmap)
         self.graphicsView.setScene(scene)
         status = "Snap_shot Robot Camera"
+        ic(status)
+        self.status.setText(status)
+
+    def on_snap_dronecam(self):  # Drone Camera Snapshot
+        img, [resX, resY] = self.sim.getVisionSensorImg(self.droneSensorHandle)
+        img = np.frombuffer(img, dtype=np.uint8).reshape(resY, resX, 3)
+        img = cv2.flip(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), 0)
+        img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+        img = cv2.resize(img, (331, 161))  # Resize to fit the view size (Drone Camera size)
+
+        height, width, channel = img.shape
+        bytes_per_line = 3 * width
+        q_img = QtGui.QImage(img_rgb.data, width, height, bytes_per_line, QtGui.QImage.Format_RGB888)
+        pixmap = QtGui.QPixmap.fromImage(q_img)
+
+        scene = QtWidgets.QGraphicsScene()
+        scene.addPixmap(pixmap)
+        self.droneView.setScene(scene)
+
+        status = "Snapshot from Drone Camera Taken"
         ic(status)
         self.status.setText(status)
 
@@ -508,6 +533,11 @@ class MainApp(QtWidgets.QMainWindow):
 
         ic(result2)
         return result2
+
+    def adjust_speed(self, value):
+        speed_factor = value / 50  # Normalize to a reasonable range
+        self.speed_fraction.setText(f"{speed_factor:.2f}")  # Display in UI
+        self.sim.callScriptFunction("velocityQuery", self.childRobotHandle, speed_factor)
 
 class ClickableGView(QtWidgets.QGraphicsView):
     def __init__(self, parent=None):
