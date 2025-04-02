@@ -19,6 +19,17 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
     def __init__(self):
         super(MainApp, self).__init__()
         self.setupUi(self)
+        # Key states to track whether a key is being held down
+        self.key_states = {
+            "W": False,
+            "A": False,
+            "S": False,
+            "D": False
+        }
+        self.timer = QTimer()
+        self.timer.timeout.connect(self.send_manual_command)
+        self.timer.start(100)  # Send commands every 100 ms (adjust as needed)
+
         self.comboBox.currentIndexChanged.connect(self.set_points)  # multi
         self.comboBox_2.currentIndexChanged.connect(self.go_points)  # multi
         self.list_points_but.clicked.connect(self.list_all_coord)  # multi
@@ -663,9 +674,70 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
         self.speed_fraction.setText(f"{speed_factor:.2f}")
 
         if self.speedMode.text() == "MANUAL":
-            self.sim.callScriptFunction("velocityQuery", self.childRobotHandle, "MANUAL")
+            # Send the speed factor update to Lua
             result = self.sim.callScriptFunction("velocityQuery", self.childRobotHandle, speed_factor)
-            ic(f"Speed Factor Set (Manual Mode): {speed_factor}")
+            ic(f"Speed Factor Updated (Manual Mode): {speed_factor}")
+            ic(result)
+
+    def keyPressEvent(self, event):
+        key = event.key()
+        if key == QtCore.Qt.Key_W:
+            self.key_states["W"] = True
+        elif key == QtCore.Qt.Key_A:
+            self.key_states["A"] = True
+        elif key == QtCore.Qt.Key_S:
+            self.key_states["S"] = True
+        elif key == QtCore.Qt.Key_D:
+            self.key_states["D"] = True
+        elif key == QtCore.Qt.Key_Space:
+            self.key_states["SPACE"] = True  # Stop the robot
+        self.send_manual_command()
+
+    def keyReleaseEvent(self, event):
+        key = event.key()
+        if key == QtCore.Qt.Key_W:
+            self.key_states["W"] = False
+        elif key == QtCore.Qt.Key_A:
+            self.key_states["A"] = False
+        elif key == QtCore.Qt.Key_S:
+            self.key_states["S"] = False
+        elif key == QtCore.Qt.Key_D:
+            self.key_states["D"] = False
+        elif key == QtCore.Qt.Key_Space:
+            self.key_states["SPACE"] = False  # Release stop key
+        self.send_manual_command()
+
+    def send_manual_command(self):
+        if self.speedMode.text() == "MANUAL":  # Ensure manual mode is active
+            command = None
+            speed_factor = self.speedSlider.value() / 100  # Get speed factor from slider (0 to 2.0)
+
+            # Handle diagonal movements first
+            if self.key_states["W"] and self.key_states["A"]:
+                command = "FORWARD_LEFT"
+            elif self.key_states["W"] and self.key_states["D"]:
+                command = "FORWARD_RIGHT"
+            elif self.key_states["S"] and self.key_states["A"]:
+                command = "BACKWARD_LEFT"
+            elif self.key_states["S"] and self.key_states["D"]:
+                command = "BACKWARD_RIGHT"
+            # Handle straight movements
+            elif self.key_states["W"]:
+                command = "FORWARD"
+            elif self.key_states["S"]:
+                command = "BACKWARD"
+            elif self.key_states["A"]:
+                command = "LEFT"
+            elif self.key_states["D"]:
+                command = "RIGHT"
+
+            # Stop if no keys are pressed or if Space is pressed
+            if command is None or self.key_states.get("SPACE", False):
+                command = "STOP"
+
+            # Send the command along with speed_factor to Lua script
+            result = self.sim.callScriptFunction("manualControlCommand", self.childRobotHandle, command, speed_factor)
+            ic(f"Command Sent: {command} with Speed Factor: {speed_factor}")
             ic(result)
 
 class ClickableGView(QtWidgets.QGraphicsView):
