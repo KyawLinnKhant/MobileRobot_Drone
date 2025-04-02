@@ -45,6 +45,7 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
         self.actionLive_camera.triggered.connect(self.on_live_cam)
         self.actionDepth_camera.triggered.connect(self.on_depth_cam)
         self.actionDrone_camera.triggered.connect(self.on_drone_cam)
+        self.actionAll_Camera_On.triggered.connect(self.on_all_camera_on)
         self.actionRotate_depth.triggered.connect(self.on_rotate_depthcam)
         self.actionRotate_drocam.triggered.connect(self.on_rotate_dronecam)
         self.actionWaypoint_init1.clicked.connect(self.on_Waypt_init)
@@ -55,7 +56,6 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
         self.actionpause_Robot.triggered.connect(self.on_pause_robot)
         self.actionset_Algo_num.triggered.connect(self.nav_setnum)
         self.clear_terminal_but.clicked.connect(self.clearTerminal)
-        self.speedSlider.valueChanged.connect(self.adjust_speed)
         self.my_terminal.append("click Call_CS_sript")
         # Init all the event-driven click to be disabled
         self.falsify_click()
@@ -82,6 +82,22 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
         self.depthView.setFixedSize(291, 201)  # Depth Camera
         self.droneView.setFixedSize(331, 161)  # Drone Camera
         self.mapView.setFixedSize(271, 271)  # Arial Shot
+
+        self.sliderBeingDragged = False  # Track if slider is being manually adjusted
+        self.isManualControl = False  # Track if the slider is being manually controlled
+
+        self.speedSlider.setMinimum(0)
+        self.speedSlider.setMaximum(200)
+        self.speedSlider.setValue(120)  # Default value representing speed factor 1.2
+        self.speedSlider.sliderPressed.connect(self.start_dragging)
+        self.speedSlider.sliderReleased.connect(self.stop_dragging)
+        self.speedSlider.valueChanged.connect(self.adjust_speed)
+
+        # Connect your Toggle Button and Speed Slider
+        self.actionToggle.clicked.connect(self.toggle_mode)
+        self.speedSlider.sliderPressed.connect(self.start_dragging)
+        self.speedSlider.sliderReleased.connect(self.stop_dragging)
+        self.speedSlider.valueChanged.connect(self.adjust_speed)
 
 
     def nav_setnum(self):
@@ -119,6 +135,7 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
         self.my_terminal.clear()
 
     def falsify_click(self):
+        # Disable all main actions initially
         self.actionStart_Simulation.setEnabled(False)
         self.actionStop_Simulation.setEnabled(False)
         self.actionArialShot.setEnabled(False)
@@ -134,6 +151,21 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
         self.actionmove_Dummy.setEnabled(False)
         self.actionmove_Robot.setEnabled(False)
         self.actionpause_Robot.setEnabled(False)
+        self.actionset_Algo_num.setEnabled(False)
+        self.actionRotate_depth.setEnabled(False)
+        self.actionRotate_drocam.setEnabled(False)
+        self.actionAll_Camera_On.setEnabled(False)
+
+        # Disable all QPushButtons and QComboBoxes
+        for widget in self.findChildren(QtWidgets.QPushButton):
+            widget.setEnabled(False)
+
+        for widget in self.findChildren(QtWidgets.QComboBox):
+            widget.setEnabled(False)
+
+        # Lock the speed slider and toggle button
+        self.speedSlider.setEnabled(False)
+        self.actionToggle.setEnabled(False)
 
     def drone_command(self, command, data=None):
         input_data = {"command": command, "data": data}
@@ -154,6 +186,9 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
         self.childRobotHandle = self.sim.getScript(self.sim.scripttype_childscript, "/bubbleRob")
         self.mapSensorHandle = self.sim.getObject('/Vision_sensor')
         self.cam_angle_val.setText("90")
+        self.dep_angle_val.setText("90")
+        self.drone_angle_val.setText("90")
+
         self.x_val.setText("0.0")
         self.y_val.setText("0.0")
         self.z_val.setText("0.0")
@@ -165,11 +200,7 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
         self.comboBox.setCurrentIndex(-1)  # multi
         self.comboBox_2.setCurrentIndex(-1)  # multi
         self.my_terminal.append("click Start_Simulation")
-        self.my_terminal.append("click Start_Simulation")
-        self.my_terminal.append("click Stop_Simulation if required")
-        self.my_terminal.append("click Live_Camera")
-        self.my_terminal.append("or click ArialShot")
-        self.my_terminal.append("click on Arial camera for X and Y")
+        self.my_terminal.append("click Stop_Simulation (if necessary)")
 
     def on_Waypt_init(self):
         self.waypoints = [
@@ -209,12 +240,33 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
         self.actionDrone_camera.setEnabled(True)
         self.actionSnapShot.setEnabled(True)
         self.actionSnapDrocam.setEnabled(True)
-        self.actionRotate_camera.setEnabled(True)
         self.actionWaypoint_init.setEnabled(True)
         self.actionmove_Dummy.setEnabled(True)
+        self.actionset_Algo_num.setEnabled(True)
+        self.actionAll_Camera_On.setEnabled(True)
+
+        # Enable only specific buttons and controls
+        self.comboBox.setEnabled(True)
+        self.comboBox_2.setEnabled(True)
+        self.actionWaypoint_init1.setEnabled(True)
+        self.actionPetrol_drone1.setEnabled(True)
+        self.actionDrone_pause1.setEnabled(True)
+        self.clear_terminal_but.setEnabled(True)
+        self.list_points_but.setEnabled(True)
+
+
+        # Disable speed controls until robot starts moving
+        self.speedSlider.setEnabled(False)
+        self.actionToggle.setEnabled(False)
+        self.speed_fraction.setEnabled(False)
+
+        self.isManualControl = False  # Make sure it's in auto mode by default
+        self.nav_selected.setText("Default Nav")
+
         status = "Simulation Started"
         ic(status)
         self.status.setText(status)
+
         # Start the victim location timer (every 500 ms)
         self.victimLocationTimer.start(500)
 
@@ -279,6 +331,25 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
         ic(status)
         self.status.setText(status)
 
+    def on_all_camera_on(self):
+        # Check all camera actions to simulate them being turned on
+        self.actionLive_camera.setChecked(True)
+        self.actionDepth_camera.setChecked(True)
+        self.actionDrone_camera.setChecked(True)
+
+        # Call the individual camera functions to turn them on
+        self.on_live_cam()
+        self.on_depth_cam()
+        self.on_drone_cam()
+
+        # Activate Arial Shot
+        self.on_arialshot()
+
+        # Optionally, update the status to show all cameras are active
+        status = "All Cameras Activated"
+        ic(status)
+        self.status.setText(status)
+
     def on_snapshot(self):
         img, [resX, resY] = self.sim.getVisionSensorImg(self.visionSensorHandle)
         img = np.frombuffer(img, dtype=np.uint8).reshape(resY, resX, 3)
@@ -339,7 +410,7 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
         axis_pos = current_pose[:3]
         new_pose = self.sim.rotateAroundAxis(current_pose, rotation_axis, axis_pos, (camera_rotate_angle / 360) * 6.28)
         self.sim.setObjectPose(self.depthSensorHandle, -1, new_pose)
-        status = f'Depth Camera rotated by {camera_rotate_angle_text} degrees'
+        status = f'Depth Camera rotated by {camera_rotate_angle_text} deg'
         ic(status)
         self.status.setText(status)
 
@@ -351,13 +422,14 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
         axis_pos = current_pose[:3]
         new_pose = self.sim.rotateAroundAxis(current_pose, rotation_axis, axis_pos, (camera_rotate_angle / 360) * 6.28)
         self.sim.setObjectPose(self.droneSensorHandle, -1, new_pose)
-        status = f'Drone Camera rotated by {camera_rotate_angle_text} degrees'
+        status = f'Drone Camera rotated by {camera_rotate_angle_text} deg'
         ic(status)
         self.status.setText(status)
 
     def query_arr(self):
         rob_velocity = self.sim.callScriptFunction("velocityQuery", self.childRobotHandle, "")
         rob_status = self.sim.callScriptFunction("pauseRunSetnavQuery", self.childRobotHandle, "QUERY")
+
         if (rob_status == "NAV"):
             self.actionmove_Robot.setEnabled(False)
             self.actionpause_Robot.setEnabled(False)
@@ -370,6 +442,13 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
             rob_velocity = rob_velocity * 100
             formatted_velocity = f"{rob_velocity:.2f}"  # Format to 2 decimal places
             self.speed_fraction.setText(formatted_velocity)
+
+            # Automatically update to AUTO mode if the robot is running
+            if not self.isManualControl:
+                self.speedMode.setText("AUTO")
+
+            # Update the slider position based on Lua's speed factor
+            self.speedSlider.setValue(int(rob_velocity))
 
     def perform_task(self):
         img, [resX, resY] = self.sim.getVisionSensorImg(self.visionSensorHandle)
@@ -388,6 +467,7 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
         self.graphicsView.fitInView(scene.itemsBoundingRect(), Qt.KeepAspectRatio)
 
     def on_live_cam(self):
+        self.actionRotate_camera.setEnabled(True)
         if self.actionLive_camera.isChecked():
             self.timer.start(300)
             status = "Robot Camera goes Live"
@@ -400,6 +480,7 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
             self.status.setText(status)
 
     def on_depth_cam(self):
+        self.actionRotate_depth.setEnabled(True)
         if self.actionDepth_camera.isChecked():
             self.depthCamTimer.start(300)
             status = "Depth Camera Live"
@@ -428,6 +509,7 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
         self.depthView.fitInView(scene.itemsBoundingRect(), Qt.KeepAspectRatio)
 
     def on_drone_cam(self):
+        self.actionRotate_drocam.setEnabled(True)
         if self.actionDrone_camera.isChecked():
             self.droneCamTimer.start(300)
             status = "Drone Camera Live"
@@ -470,9 +552,16 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
         self.status.setText(status)
 
     def on_move_robot(self):
+        self.speedMode.setText("AUTO")  # Show AUTO mode when simulation starts
         result = self.sim.callScriptFunction("pauseRunSetnavQuery", self.childRobotHandle, "PAUSE")
         self.actionmove_Robot.setEnabled(False)
         self.actionpause_Robot.setEnabled(True)
+
+        # Unlock the speed slider and mode toggle
+        self.speedSlider.setEnabled(True)
+        self.actionToggle.setEnabled(True)
+        self.speed_fraction.setEnabled(True)
+
         if not self.robArrtimer.isActive():
             self.robArrtimer.start(1000)
         ic(result)
@@ -534,10 +623,50 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
         ic(result2)
         return result2
 
+    def toggle_mode(self):
+        current_mode = self.speedMode.text()
+
+        if current_mode == "AUTO":
+            # Switching to MANUAL Mode
+            self.speedMode.setText("MANUAL")
+            self.sim.callScriptFunction("velocityQuery", self.childRobotHandle, "MANUAL")
+            self.isManualControl = True  # Now in manual mode
+
+        else:
+            # Switching to AUTO Mode
+            self.speedMode.setText("AUTO")
+            self.sim.callScriptFunction("velocityQuery", self.childRobotHandle, "AUTO")
+            self.isManualControl = False  # Back to auto mode
+
+            # Fetch the current speed factor from Lua when switching back to AUTO mode
+            result = self.sim.callScriptFunction("velocityQuery", self.childRobotHandle, "")
+            speed_value = float(result) * 100  # Convert to 0 - 200 range
+            self.speedSlider.setValue(int(speed_value))  # Update the slider position
+            self.speed_fraction.setText(f"{speed_value / 100:.2f}")
+
+    def start_dragging(self):
+        self.sliderBeingDragged = True
+
+    def stop_dragging(self):
+        self.sliderBeingDragged = False
+        if self.isManualControl:
+            value = self.speedSlider.value()
+            speed_factor = value / 100
+
+            # Send the manually set speed to Lua
+            result = self.sim.callScriptFunction("velocityQuery", self.childRobotHandle, speed_factor)
+            ic(f"Speed Factor Set: {speed_factor}")
+            ic(result)
+
     def adjust_speed(self, value):
-        speed_factor = value / 50  # Normalize to a reasonable range
-        self.speed_fraction.setText(f"{speed_factor:.2f}")  # Display in UI
-        self.sim.callScriptFunction("velocityQuery", self.childRobotHandle, speed_factor)
+        speed_factor = value / 100  # Scale to match Lua's 0.5 to 2.0 range
+        self.speed_fraction.setText(f"{speed_factor:.2f}")
+
+        if self.speedMode.text() == "MANUAL":
+            self.sim.callScriptFunction("velocityQuery", self.childRobotHandle, "MANUAL")
+            result = self.sim.callScriptFunction("velocityQuery", self.childRobotHandle, speed_factor)
+            ic(f"Speed Factor Set (Manual Mode): {speed_factor}")
+            ic(result)
 
 class ClickableGView(QtWidgets.QGraphicsView):
     def __init__(self, parent=None):
