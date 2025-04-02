@@ -13,6 +13,9 @@ function sysCall_init()
     sensorLeft = sim.getObjectHandle('/bubbleRob/sensingNose1')
     sensorRight = sim.getObjectHandle('/bubbleRob/sensingNose2')
     turnDirection = 1  -- Start by turning left
+    
+    local mode = "AUTO"  -- Default mode is AUTO
+    currentSpeed = 1.2  -- Starting speed in AUTO mode
 
     robotObstaclesCollection=sim.createCollection(0)
     sim.addItemToCollection(robotObstaclesCollection,sim.handle_all,-1,0)
@@ -22,7 +25,7 @@ function sysCall_init()
     sim.setObjectParent(goalDummyHandle,-1,true)
 
     velocity=5
-    searchRange=11 -- i.e. +- in x and y DESMOND searchRange = 12
+    searchRange=11 -- i.e. +- in x and y searchRange = 12
     searchDuration=10 -- for each simulation pass, when searching DESMOND OPTIMIZE, ORIGINAL searchDuration=1
     -- searchAlgo=simOMPL.Algorithm.BiTRRT -- ORIGINAL
     searchAlgo=simOMPL.Algorithm.RRTstar
@@ -36,9 +39,42 @@ function sysCall_init()
     sim.setShapeBB(collVolumeHandle,{clearanceRadius*2,clearanceRadius*2,0.15})
     sim.setStepping(true)
 end
- 
+
 function sysCall_cleanup() 
     sim.setObjectParent(goalDummyHandle,robotHandle,true)
+end
+
+
+local minSpeed = 0.5       -- Minimum speed factor when near the goal
+local maxSpeed = 2.0       -- Maximum speed factor (manually adjustable)
+local normalSpeed = 1.2    -- Normal driving speed when far from the goal
+local slowDownDistance = 3.0  -- Distance at which the robot starts slowing down
+
+-- Distance-based speed control
+function updateSpeed(sp, gp)
+    if mode == "MANUAL" then
+        return  -- Do nothing if in manual mode
+    end
+
+    local distanceToGoal = (gp - sp):norm()
+
+    if distanceToGoal > slowDownDistance then
+        speed_factor = normalSpeed  -- Drive at normal speed when far from the goal
+    else
+        -- Slow down smoothly based on proximity to the goal
+        local scale = distanceToGoal / slowDownDistance  -- Scale between 0 and 1
+        speed_factor = minSpeed + (normalSpeed - minSpeed) * scale
+
+        -- Make sure speed_factor does not exceed maximum speed
+        if speed_factor > maxSpeed then
+            speed_factor = maxSpeed
+        end
+
+        -- Make sure speed_factor does not drop below the minimum speed
+        if speed_factor < minSpeed then
+            speed_factor = minSpeed
+        end
+    end
 end
 
 function getLaserData(inData)
@@ -258,6 +294,10 @@ function sysCall_thread()
                 end
                 ::continuePathFollowing::
                 while true do  -- START OF WHILE MOVEMENT
+                    local sp=Vector3(sim.getObjectPosition(refHandle))
+                    local gp=Vector3(getTargetPosition())
+                    updateSpeed(sp, gp)  -- Update the speed factor based on distance to the goal
+                    
                     if handleObstacleAvoidance() then  -- Check for obstacles before moving
                         sim.step()  -- Continue handling the obstacle before resuming path-following
                         goto continuePathFollowing  -- Retry path-following after obstacle avoidance
@@ -358,15 +398,13 @@ end
 
 function velocityQuery(command)
     if type(command) == "string" then
-        if command == "UP" then
-            speed_factor = speed_factor * 1.1
-        elseif command == "DN" then
-            speed_factor = speed_factor * 0.9
-        elseif command == "RESET" then
-            speed_factor = 1.0
+        if command == "MANUAL" then
+            mode = "MANUAL"
+        elseif command == "AUTO" then
+            mode = "AUTO"
         end
-    elseif type(command) == "number" then
-        speed_factor = command  -- Directly set speed factor from slider
+    elseif type(command) == "number" and mode == "MANUAL" then
+        speed_factor = command
     end
     return speed_factor
 end
@@ -505,3 +543,44 @@ function updateSearchAlgorithm(newAlgoID)
          return '21'
      end
  end
+ 
+function manualControlCommand(command, speed_factor)
+    local leftSpeed = 0
+    local rightSpeed = 0
+    local baseSpeed = 2.0 * speed_factor  -- Adjust speed based on the speed slider
+
+    if command == "FORWARD" then
+        leftSpeed = baseSpeed
+        rightSpeed = baseSpeed
+    elseif command == "BACKWARD" then
+        leftSpeed = -baseSpeed
+        rightSpeed = -baseSpeed
+    elseif command == "LEFT" then
+        leftSpeed = -baseSpeed
+        rightSpeed = baseSpeed
+    elseif command == "RIGHT" then
+        leftSpeed = baseSpeed
+        rightSpeed = -baseSpeed
+    elseif command == "FORWARD_LEFT" then
+        leftSpeed = baseSpeed * 0.7
+        rightSpeed = baseSpeed
+    elseif command == "FORWARD_RIGHT" then
+        leftSpeed = baseSpeed
+        rightSpeed = baseSpeed * 0.7
+    elseif command == "BACKWARD_LEFT" then
+        leftSpeed = -baseSpeed * 0.7
+        rightSpeed = -baseSpeed
+    elseif command == "BACKWARD_RIGHT" then
+        leftSpeed = -baseSpeed
+        rightSpeed = -baseSpeed * 0.7
+    elseif command == "STOP" then
+        leftSpeed = 0
+        rightSpeed = 0
+    end
+
+    -- Send speeds to the robot's motors
+    sim.setJointTargetVelocity(leftMotorHandle, leftSpeed)
+    sim.setJointTargetVelocity(rightMotorHandle, rightSpeed)
+
+    return 'Manual Control: '..command
+end
