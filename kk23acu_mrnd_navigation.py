@@ -1,6 +1,7 @@
 # main.py
 # from PyQt5.QtWidgets import QMainWindow, QApplication, QDialog
 from PyQt5 import QtWidgets, QtGui, QtCore
+from PyQt5.QtGui import QDoubleValidator
 from coppeliasim_zmqremoteapi_client import RemoteAPIClient
 from PyQt5.QtCore import QTimer, Qt
 from PyQt5.uic import loadUi
@@ -19,6 +20,7 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
     def __init__(self):
         super(MainApp, self).__init__()
         self.setupUi(self)
+        self.apply_number_only_validation()
         # Key states to track whether a key is being held down
         self.key_states = {
             "W": False,
@@ -194,7 +196,7 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
         self.droneSensorHandle = self.sim.getObject('/Quadcopter/sphericalVisionRGB/sensor')
         self.floorHandle = self.sim.getScript(self.sim.scripttype_childscript, "/Floor")
         self.myDummyHandle = self.sim.getObject('./goalDummy')
-        self.childRobotHandle = self.sim.getScript(self.sim.scripttype_childscript, "/bubbleRob")
+        self.childRobotHandle = self.sim.getScript(self.sim.scripttype_childscript, "/BoomBot")
         self.mapSensorHandle = self.sim.getObject('/Vision_sensor')
         self.cam_angle_val.setText("90")
         self.dep_angle_val.setText("90")
@@ -643,6 +645,9 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
             self.sim.callScriptFunction("velocityQuery", self.childRobotHandle, "MANUAL")
             self.isManualControl = True  # Now in manual mode
 
+            # Add this line to notify in the terminal
+            self.my_terminal.append("Switched to MANUAL control mode. Use WASD to control the robot.")
+
         else:
             # Switching to AUTO Mode
             self.speedMode.setText("AUTO")
@@ -654,6 +659,9 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
             speed_value = float(result) * 100  # Convert to 0 - 200 range
             self.speedSlider.setValue(int(speed_value))  # Update the slider position
             self.speed_fraction.setText(f"{speed_value / 100:.2f}")
+
+            # Add this line to notify in the terminal
+            self.my_terminal.append("Switched to AUTO control mode. The robot will follow the set path.")
 
     def start_dragging(self):
         self.sliderBeingDragged = True
@@ -739,6 +747,18 @@ class MainApp(QtWidgets.QMainWindow, Ui_MainWindow):
             result = self.sim.callScriptFunction("manualControlCommand", self.childRobotHandle, command, speed_factor)
             ic(f"Command Sent: {command} with Speed Factor: {speed_factor}")
             ic(result)
+
+
+    def apply_number_only_validation(self):
+        # Create a QDoubleValidator to allow only numbers (decimals and integers)
+        number_validator = QDoubleValidator(-9999.0, 9999.0, 2)  # Allow a wide range of numbers with 2 decimal places
+
+        # Ensure validator allows both negative and positive numbers
+        number_validator.setNotation(QDoubleValidator.StandardNotation)
+
+        # Apply the validator to all QLineEdit widgets
+        for widget in self.findChildren(QtWidgets.QLineEdit):
+            widget.setValidator(number_validator)
 
 class ClickableGView(QtWidgets.QGraphicsView):
     def __init__(self, parent=None):
