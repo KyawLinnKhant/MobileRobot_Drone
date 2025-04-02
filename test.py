@@ -468,13 +468,36 @@ class MainApp(QtWidgets.QMainWindow):
 
     def listen_for_victim_location(self):
         """
-        This function continuously listens for messages sent by the Lua script via a String Signal.
+        Continuously listens for messages sent by the Lua script via a String Signal.
         """
         message = self.sim.getStringSignal("victimLocationMessage")
 
         if message:
-            self.victimLocation.append(message)  # Display the message in the QTextEdit
+            # Adding timestamp to the message
+            timestamp = QtCore.QDateTime.currentDateTime().toString("yyyy-MM-dd HH:mm:ss")
+            formatted_message = f"[{timestamp}] {message}"
+
+            self.victimLocation.append(formatted_message)  # Display the message in the QTextEdit
             self.sim.clearStringSignal("victimLocationMessage")  # Clear the signal after reading
+
+            # Extracting coordinates from the message
+            if "X =" in message and "Y =" in message:
+                try:
+                    parts = message.split(",")
+                    x_str = parts[0].split("=")[-1].strip()
+                    y_str = parts[1].split("=")[-1].strip()
+
+                    x = round(float(x_str), 2)
+                    y = round(float(y_str), 2)
+
+                    # Find the next available slot (1 to 5)
+                    for i in range(5):
+                        if self.coordinates[i] == (0, 0):  # Empty spot
+                            self.coordinates[i] = (x, y)
+                            self.my_terminal.append(f"Point {i + 1}: X = {x}, Y = {y} (Auto-registered)")
+                            break
+                except ValueError:
+                    print("Error parsing victim location message.")
 
     def drone_command1(self, command, data=None):
         input_data = {"command": command, "data": data}
