@@ -9,9 +9,9 @@ function sysCall_init()
     rightMotorHandle=sim.getObject('../rightMotor')
     collVolumeHandle=sim.getObject('../coll')
     goalDummyHandle=sim.getObject('../goalDummy')
-    sensorMiddle = sim.getObjectHandle('/bubbleRob/sensingNose')
-    sensorLeft = sim.getObjectHandle('/bubbleRob/sensingNose1')
-    sensorRight = sim.getObjectHandle('/bubbleRob/sensingNose2')
+    sensorMiddle = sim.getObjectHandle('/BoomBot/sensingNose')
+    sensorLeft = sim.getObjectHandle('/BoomBot/sensingNose1')
+    sensorRight = sim.getObjectHandle('/BoomBot/sensingNose2')
     turnDirection = 1  -- Start by turning left
     
     local mode = "AUTO"  -- Default mode is AUTO
